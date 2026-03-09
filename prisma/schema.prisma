@@ -1,0 +1,65 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  passwordHash  String
+  role          String         @default("USER")
+  refreshTokens RefreshToken[]
+  solutions     Solution[]
+  favorites     Favorite[]
+  createdAt     DateTime       @default(now())
+}
+
+model RefreshToken {
+  id         Int      @id @default(autoincrement())
+  tokenHash  String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+model Problem {
+  id            Int         @id @default(autoincrement())
+  title         String
+  slug          String      @unique
+  difficulty    String
+  description   String
+  exampleInput  String?
+  exampleOutput String?
+  tags          String[]
+  createdAt     DateTime    @default(now())
+  solutions     Solution[]
+  favorites     Favorite[]
+}
+
+model Solution {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  problemId  Int
+  code       String
+  language   String
+  notes      String?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+  problem    Problem  @relation(fields: [problemId], references: [id])
+}
+
+model Favorite {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  problemId  Int
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+  problem    Problem  @relation(fields: [problemId], references: [id])
+
+  @@unique([userId, problemId])
+}
